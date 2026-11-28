@@ -1,6 +1,7 @@
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule, RouterOutlet } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { FormsModule } from '@angular/forms';
 import { ProfileSettingComponent } from './component/profile-setting/profile-setting.component';
 import { MatDialog } from '@angular/material/dialog';
@@ -11,10 +12,11 @@ import { EventsService } from './service/events.service';
 import { Router } from '@angular/router';
 import { AlertsDialogComponent } from './component/alerts-dialog/alerts-dialog.component';
 import { EventData } from './component/reminders/event-data';
+import { ThemeService } from './service/theme.service';
 
 @Component({
     selector: 'app-root',
-    imports: [RouterOutlet, MatIconModule, FormsModule,
+    imports: [RouterOutlet, MatIconModule, MatMenuModule, FormsModule,
         MatTooltipModule, RouterModule],
     templateUrl: './app.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -25,6 +27,7 @@ export class AppComponent {
   tabIndex = -1;
   url: any;
   readonly dialog = inject(MatDialog);
+  readonly themeService = inject(ThemeService);
   profileData: ProfileData;
   messageCount: number = 0;
   notificationResponse: EventData[] = [];
@@ -39,24 +42,7 @@ export class AppComponent {
 
   ngOnInit() {
     this.eventsService.fetchEventData().subscribe((res) => {
-      this.notificationResponse = [];
-      const currentMonth = new Date().getMonth();
-
-      const parseDate = (dateStr: string) => {
-        if (!dateStr) return null;
-        const [day, month, year] = dateStr.split('/').map(Number);
-        return new Date(year, month - 1, day);
-      };
-
-      res.forEach((event) => {
-        const eventDate = parseDate(event.eventDate?.toString());
-        const today = new Date();
-        today.setHours(0, 0, 0, 0); // reset to midnight
-        eventDate.setHours(0, 0, 0, 0);
-        if (eventDate.getMonth() === currentMonth && eventDate >= today) {
-          this.notificationResponse.push(event);
-        }
-      });
+      this.notificationResponse = this.buildNotifications(res);
       if (this.notificationResponse.length === 0) {
         this.notificationResponse.push({
           "eventId": "0", "eventDate": new Date(),"eventType": '', "eventDetail": '',
@@ -67,6 +53,38 @@ export class AppComponent {
       }
     });
     this.commonService.profileData().subscribe((res) => this.profileData = res);
+  }
+
+  private buildNotifications(events: EventData[]): EventData[] {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const currentYear = today.getFullYear();
+
+    return (events || [])
+      .map((event) => ({ event, effective: this.effectiveDate(event, today, currentYear) }))
+      .filter((row) => row.effective && row.effective >= today)
+      .sort((a, b) => a.effective.getTime() - b.effective.getTime())
+      .slice(0, 8)
+      .map((row) => row.event);
+  }
+
+  private effectiveDate(event: EventData, today: Date, currentYear: number): Date {
+    const original = this.parseDate(event.eventDate?.toString());
+    if (!original) return null;
+    if ((event.recurrence || '').toLowerCase() === 'yearly') {
+      const occurrence = new Date(currentYear, original.getMonth(), original.getDate());
+      return occurrence < today
+        ? new Date(currentYear + 1, original.getMonth(), original.getDate())
+        : occurrence;
+    }
+    return original;
+  }
+
+  private parseDate(dateStr: string): Date {
+    if (!dateStr) return null;
+    const [day, month, year] = dateStr.split('/').map(Number);
+    if (!day || !month || !year) return null;
+    return new Date(year, month - 1, day);
   }
   onNavClick(input: number): void {
     this.tabIndex = input;
@@ -81,6 +99,10 @@ export class AppComponent {
     });
   }
   
+  setTheme(key: string): void {
+    this.themeService.setTheme(key);
+  }
+
   openDialogProfileSetting() {
     this.dialog.open(ProfileSettingComponent).afterClosed().subscribe(() =>
       this.commonService.profileData().subscribe((res) => this.profileData = res));
