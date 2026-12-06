@@ -90,10 +90,22 @@ export class ExpenseMonthlyTableComponent {
 }
 
     this.commonService.fetchExpenseData(this.selectedDate).subscribe(
-      (res) => { this.dataSource = new MatTableDataSource(res);
-        this.expenseDataResponse=res;
+      (res) => {
+        const filter = this.dataSource?.filter ?? '';
+        this.expenseDataResponse = res;
+        const sortedByDate = [...res].sort(
+          (a, b) => this.convertDate(b.expenseDate.toString()).getTime() - this.convertDate(a.expenseDate.toString()).getTime()
+        );
+        this.dataSource = new MatTableDataSource(sortedByDate);
         this.dataSource.paginator = this.paginator;
-        this.dataSource.sort=this.sort;
+        this.dataSource.sort = this.sort;
+        this.dataSource.filter = filter;
+        this.dataSource.sortingDataAccessor = (item, property) => {
+          if (property === 'expenseDate') {
+            return this.convertDate(item.expenseDate.toString()).getTime();
+          }
+          return item[property];
+        };
       }
     );
     this.commonService.dailySummary(this.selectedDate).subscribe((data) => {
@@ -141,7 +153,7 @@ export class ExpenseMonthlyTableComponent {
     this.dataSource.data = data.sort((a, b) => {
       const isAsc = sort.direction === 'asc';
       switch (sort.active) {
-        case 'expenseDate': return this.compare(a.expenseDate, b.expenseDate, isAsc);
+        case 'expenseDate': return this.compare(this.convertDate(a.expenseDate.toString()).getTime(), this.convertDate(b.expenseDate.toString()).getTime(), isAsc);
         case 'expenseType': return this.compare(a.expenseType, b.expenseType, isAsc);
         case 'expenseOf': return this.compare(a.expenseOf, b.expenseOf, isAsc);
         case 'description': return this.compare(a.description, b.description, isAsc);

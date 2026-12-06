@@ -46,6 +46,12 @@ table.mat-table {
     width: 100%;
   }
   
+th.mat-column-description,
+td.mat-column-description {
+    max-width: 280px;
+    word-break: break-word;
+}
+
 .mat-mdc-option.mdc-list-item:hover {
     background-color: var(--app-primary) !important;
     color: #fff !important; 

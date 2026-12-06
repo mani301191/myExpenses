@@ -11,6 +11,10 @@ mat-card-content {
     margin-top: 0.5em;
 }
 
+.description-text {
+    word-break: break-word;
+}
+
 .mat-mdc-progress-bar.mat-primary {
     --mat-progress-bar-active-indicator-color: green !important;
 }

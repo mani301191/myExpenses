@@ -9,7 +9,7 @@
           <tbody>
             @for (data of incomeData; track data) {
               <tr>
-                <td>{{ data.source }}</td>
+                <td><span class="description-text" [attr.title]="data.source">{{ data.source }}</span></td>
                 <td>{{ data.amount | inrFormat }}</td>
                 <td class="doNotPrint">
                   <button class="buttonIcon" (click)="deleteRow(data)" matTooltip="Delete Record" matTooltipPosition="after">
